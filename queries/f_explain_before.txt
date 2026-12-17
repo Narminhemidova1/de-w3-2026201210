@@ -1,0 +1,187 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Filial = üzvün filialı. SCD2: ziyarət anındakı, SCD1: cari filial WITH scd2 AS (     SELECT p.branch, sum(f.revenue) AS revenue     FROM fact_visit AS f     JOIN dim_person AS p USING (person_key)     GROUP BY p.branch ), scd1 AS (     SELECT cur.branch, sum(f.revenue) AS revenue     FROM fact_visit AS f     JOIN dim_person AS old USING (person_key)     JOIN dim_person AS cur ON cur.person_id = old.person_id AND cur.is_current     GROUP BY cur.branch ) SELECT branch,        scd2.revenue AS scd2_revenue,        scd1.revenue AS scd1_revenue,        scd1.revenue - scd2.revenue AS difference FROM scd2 JOIN scd1 USING (branch) ORDER BY branch
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0156s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│__internal_decompress_strin│
+│           g(#0)           │
+│             #1            │
+│             #2            │
+│             #3            │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│      scd2.branch ASC      │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│__internal_compress_string_│
+│        uhugeint(#0)       │
+│             #1            │
+│             #2            │
+│             #3            │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│           branch          │
+│        scd2_revenue       │
+│        scd1_revenue       │
+│         difference        │
+│                           │
+│                           │
+│                           │
+│           3 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         HASH_JOIN         │
+│    ────────────────────   │
+│      Join Type: INNER     │
+│                           │
+│        Conditions:        │
+│      branch = branch      ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│                           │                                           │
+│           3 rows          │                                           │
+│           0.00s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │         PROJECTION        │
+│    ────────────────────   │                             │    ────────────────────   │
+│__internal_decompress_strin│                             │__internal_decompress_strin│
+│           g(#0)           │                             │           g(#0)           │
+│             #1            │                             │             #1            │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│           3 rows          │                             │           3 rows          │
+│           0.00s           │                             │           0.00s           │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │                             │       HASH_GROUP_BY       │
+│    ────────────────────   │                             │    ────────────────────   │
+│         Groups: #0        │                             │         Groups: #0        │
+│    Aggregates: sum(#1)    │                             │    Aggregates: sum(#1)    │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│           3 rows          │                             │           3 rows          │
+│           0.00s           │                             │           0.00s           │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │         PROJECTION        │
+│    ────────────────────   │                             │    ────────────────────   │
+│           branch          │                             │           branch          │
+│          revenue          │                             │          revenue          │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│        25,000 rows        │                             │        25,000 rows        │
+│           0.00s           │                             │           0.00s           │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │         PROJECTION        │
+│    ────────────────────   │                             │    ────────────────────   │
+│             #0            │                             │             #0            │
+│__internal_compress_string_│                             │__internal_compress_string_│
+│        uhugeint(#1)       │                             │        uhugeint(#1)       │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│        25,000 rows        │                             │        25,000 rows        │
+│           0.00s           │                             │           0.00s           │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         HASH_JOIN         │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │      Join Type: INNER     │
+│                           │                             │                           │
+│        Conditions:        │                             │        Conditions:        │
+│  person_key = person_key  ├──────────────┐              │  person_key = person_key  ├──────────────┐
+│                           │              │              │                           │              │
+│                           │              │              │                           │              │
+│                           │              │              │                           │              │
+│        25,000 rows        │              │              │        25,000 rows        │              │
+│           0.00s           │              │              │           0.00s           │              │
+└─────────────┬─────────────┘              │              └─────────────┬─────────────┘              │
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         TABLE_SCAN        ││         TABLE_SCAN        ││         TABLE_SCAN        ││         HASH_JOIN         │
+│    ────────────────────   ││    ────────────────────   ││    ────────────────────   ││    ────────────────────   │
+│           Table:          ││           Table:          ││           Table:          ││      Join Type: INNER     │
+│   fitnes.main.fact_visit  ││   fitnes.main.dim_person  ││   fitnes.main.fact_visit  ││                           │
+│                           ││                           ││                           ││        Conditions:        │
+│   Type: Sequential Scan   ││   Type: Sequential Scan   ││   Type: Sequential Scan   ││   person_id = person_id   │
+│                           ││                           ││                           ││                           │
+│        Projections:       ││        Projections:       ││        Projections:       ││                           │
+│         person_key        ││         person_key        ││         person_key        ││                           │
+│          revenue          ││           branch          ││          revenue          ││                           │
+│                           ││                           ││                           ││           0.00s           ├──────────────┐
+│      Dynamic Filters:     ││                           ││      Dynamic Filters:     ││                           │              │
+│  optional: person_key>=1  ││                           ││  optional: person_key>=1  ││                           │              │
+│  AND optional: person_key<││                           ││  AND optional: person_key<││                           │              │
+│            =841           ││           0.00s           ││            =841           ││                           │              │
+│                           ││                           ││                           ││                           │              │
+│                           ││                           ││                           ││                           │              │
+│                           ││                           ││                           ││                           │              │
+│        25,000 rows        ││          841 rows         ││        25,000 rows        ││          841 rows         │              │
+│           0.00s           ││          (0.00s)          ││           0.00s           ││          (0.00s)          │              │
+└───────────────────────────┘└───────────────────────────┘└───────────────────────────┘└─────────────┬─────────────┘              │
+                                                                                       ┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+                                                                                       │         TABLE_SCAN        ││         TABLE_SCAN        │
+                                                                                       │    ────────────────────   ││    ────────────────────   │
+                                                                                       │           Table:          ││           Table:          │
+                                                                                       │   fitnes.main.dim_person  ││   fitnes.main.dim_person  │
+                                                                                       │                           ││                           │
+                                                                                       │   Type: Sequential Scan   ││   Type: Sequential Scan   │
+                                                                                       │                           ││                           │
+                                                                                       │        Projections:       ││        Projections:       │
+                                                                                       │         person_key        ││         person_id         │
+                                                                                       │         person_id         ││           branch          │
+                                                                                       │                           ││                           │
+                                                                                       │      Dynamic Filters:     ││    Filters: is_current    │
+                                                                                       │ optional: person_id>=1 AND││                           │
+                                                                                       │  optional: person_id<=800 ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││           0.00s           │
+                                                                                       │          841 rows         ││          800 rows         │
+                                                                                       │           0.00s           ││          (0.00s)          │
+                                                                                       └───────────────────────────┘└───────────────────────────┘
